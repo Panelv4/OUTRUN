@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-brand text-slate-100 antialiased; }
+.card { @apply rounded-2xl border border-white/10 bg-white/5 p-4; }
+.btn { @apply rounded-lg bg-teal-300 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-teal-200 disabled:opacity-50; }
+.btn-ghost { @apply rounded-lg border border-white/15 px-3 py-2 text-sm hover:bg-white/10; }
+.input { @apply w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm placeholder:text-slate-500; }
+.badge { @apply rounded-full px-2 py-0.5 text-xs font-medium; }

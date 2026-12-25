@@ -1,0 +1,35 @@
+# ── Web / API ───────────────────────────────────────────────
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-multipart==0.0.20
+
+# ── DB ──────────────────────────────────────────────────────
+sqlalchemy==2.0.36
+asyncpg==0.30.0
+psycopg[binary]==3.2.3
+pgvector==0.3.6
+alembic==1.14.0
+
+# ── Tasks / cache ───────────────────────────────────────────
+celery==5.4.0
+redis==5.2.1
+
+# ── LLM / embeddings ────────────────────────────────────────
+openai==1.59.6
+httpx==0.28.1
+tenacity==9.0.0
+
+# ── Security ────────────────────────────────────────────────
+cryptography==44.0.0
+itsdangerous==2.2.0
+
+# ── Media / rendering (host deps: ffmpeg, chromium) ─────────
+moviepy==1.0.3
+numpy==2.2.1
+Pillow==11.1.0
+
+# ── Misc ────────────────────────────────────────────────────
+python-dotenv==1.0.1
+aiohttp==3.11.11
