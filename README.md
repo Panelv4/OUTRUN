@@ -39,13 +39,20 @@ docker compose exec api python -m scripts.import_leads leads.csv 1
 ### Local (non-Docker) dev
 
 ```bash
-# infra only
-docker compose up postgres redis
-cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000 &
-cd backend && celery -A app.workers.celery_app worker --loglevel=info &
-cd backend && celery -A app.workers.celery_app beat --loglevel=info &
-cd frontend && npm install && npm run dev
+cd backend && python -m venv .venv && .venv/bin/pip install -r requirements.txt pgserver
+cd backend && .venv/bin/python -m scripts.dev_db      # local Postgres 16 + pgvector on :55432
+cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000 &
+cd backend && .venv/bin/celery -A app.workers.celery_app worker --loglevel=info &
+cd backend && .venv/bin/celery -A app.workers.celery_app beat --loglevel=info &
+cd frontend && npm ci && npm run dev
 ```
+
+Without Docker: `scripts/dev_db.py` starts a bundled Postgres (`pip install pgserver`)
+and applies `schema.sql`. Redis is optional for the dashboard — the rate limiter
+fails open — but Celery workers need a broker, so the API analyses inline instead.
+Point `.env` at `127.0.0.1:55432`. The dashboard calls the API through a Next
+rewrite (`/api/*` → `http://127.0.0.1:8000`), so the browser needs no API host.
+Real sending, publishing and analysis need provider OAuth keys and `LLM_API_KEY`.
 
 Host prerequisites for rendering: `ffmpeg`, `chromium` (apt: `ffmpeg chromium`).
 Remotion alternative: set `REMOTION_ENTRY` and swap `content.render_vertical_video` —
