@@ -3,5 +3,10 @@ __pycache__/
 *.pyc
 node_modules/
 .next/
+.venv/
 media/
+out/
 *.egg-info/
+.gradle/
+build/
+local.properties

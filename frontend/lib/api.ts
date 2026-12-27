@@ -1,4 +1,6 @@
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+// Empty BASE = same origin. Next rewrites /api/* to the FastAPI app
+// (see next.config.js), so no CORS or cross-host URL is needed.
+const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
 export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
