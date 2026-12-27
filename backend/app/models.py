@@ -11,6 +11,7 @@ from sqlalchemy import (
     JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, LargeBinary,
     Float, Numeric, String, Text, UniqueConstraint, func, text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import ENUM as PgEnum
 from sqlalchemy.orm import DeclarativeBase, relationship
 from pgvector.sqlalchemy import Vector
@@ -86,6 +87,16 @@ class Channel(str, enum.Enum):
     web = "web"
 
 
+def pg_enum(enum_cls: type[enum.Enum], name: str) -> PgEnum:
+    """Bind an enum to the type name created by schema.sql.
+
+    `create_type=False` because schema.sql owns the DDL. `values_callable` sends
+    the lowercase member *values* instead of the member names.
+    """
+    return PgEnum(enum_cls, name=name, create_type=False,
+                  values_callable=lambda cls: [m.value for m in cls])
+
+
 # ── Base ────────────────────────────────────────────────────────────────────
 class Base(DeclarativeBase):
     pass
@@ -134,9 +145,9 @@ class Lead(Base):
     x_handle = Column(String)
     role = Column(String)
     fit_reason = Column(Text)
-    track = Column(PgEnum(OutreachTrack), nullable=False,
+    track = Column(pg_enum(OutreachTrack, "outreach_track"), nullable=False,
                    default=OutreachTrack.both)
-    stage = Column(PgEnum(LeadStage), nullable=False,
+    stage = Column(pg_enum(LeadStage, "lead_stage"), nullable=False,
                    default=LeadStage.discovered)
     score = Column(Float, nullable=False, default=0.0)
     source = Column(String)
@@ -165,8 +176,9 @@ class OutreachQueue(Base):
 
     id = Column(Integer, primary_key=True)
     lead_id = Column(ForeignKey("leads.id", ondelete="CASCADE"), nullable=False)
-    channel = Column(PgEnum(Channel), nullable=False, default=Channel.email)
-    track = Column(PgEnum(OutreachTrack), nullable=False,
+    channel = Column(pg_enum(Channel, "channel"), nullable=False,
+                     default=Channel.email)
+    track = Column(pg_enum(OutreachTrack, "outreach_track"), nullable=False,
                    default=OutreachTrack.both)
     step = Column(String, nullable=False, default="initial")
     subject = Column(Text)
@@ -188,12 +200,12 @@ class Touch(Base):
 
     id = Column(Integer, primary_key=True)
     lead_id = Column(ForeignKey("leads.id", ondelete="CASCADE"), nullable=False)
-    channel = Column(PgEnum(Channel), nullable=False)
+    channel = Column(pg_enum(Channel, "channel"), nullable=False)
     direction = Column(String, nullable=False)
     external_id = Column(Text)
     subject = Column(Text)
     body = Column(Text)
-    intent = Column(PgEnum(ReplyIntent))
+    intent = Column(pg_enum(ReplyIntent, "reply_intent"))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     lead = relationship("Lead", back_populates="touches")
@@ -208,19 +220,19 @@ class ContentCalendar(Base):
 
     id = Column(Integer, primary_key=True)
     product_id = Column(ForeignKey("products.id", ondelete="SET NULL"))
-    kind = Column(PgEnum(ContentKind), nullable=False)
+    kind = Column(pg_enum(ContentKind, "content_kind"), nullable=False)
     title = Column(String, nullable=False)
     hook = Column(Text)
     script = Column(Text)
     caption = Column(Text)
-    hashtags = Column(JSON, nullable=False, default=list)
+    hashtags = Column(ARRAY(Text), nullable=False, default=list)
     cta = Column(Text)
-    status = Column(PgEnum(ContentStatus), nullable=False,
+    status = Column(pg_enum(ContentStatus, "content_status"), nullable=False,
                    default=ContentStatus.idea)
     scheduled_at = Column(DateTime(timezone=True))
     published_at = Column(DateTime(timezone=True))
     platform_post_id = Column(Text)
-    channel = Column(PgEnum(Channel))
+    channel = Column(pg_enum(Channel, "channel"))
     learnings_used = Column(JSON, nullable=False, default=list)
     error = Column(Text)
     retries = Column(Integer, nullable=False, default=0)
@@ -262,7 +274,7 @@ class RetentionSnapshot(Base):
     id = Column(Integer, primary_key=True)
     calendar_id = Column(ForeignKey("content_calendar.id", ondelete="CASCADE"),
                          nullable=False)
-    channel = Column(PgEnum(Channel), nullable=False)
+    channel = Column(pg_enum(Channel, "channel"), nullable=False)
     age_hours = Column(Integer, nullable=False)
     platform = Column(String, nullable=False)
     metrics = Column(JSON, nullable=False, default=dict)
@@ -294,10 +306,10 @@ class Conversation(Base):
 
     id = Column(Integer, primary_key=True)
     lead_id = Column(ForeignKey("leads.id", ondelete="SET NULL"))
-    channel = Column(PgEnum(Channel), nullable=False)
+    channel = Column(pg_enum(Channel, "channel"), nullable=False)
     external_key = Column(Text, nullable=False)
     subject = Column(Text)
-    intent = Column(PgEnum(ReplyIntent))
+    intent = Column(pg_enum(ReplyIntent, "reply_intent"))
     status = Column(String, nullable=False, default="open")
     last_activity = Column(DateTime(timezone=True), server_default=func.now())
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -317,7 +329,7 @@ class Message(Base):
     external_id = Column(Text, nullable=False)
     sender = Column(Text)
     body = Column(Text, nullable=False)
-    intent = Column(PgEnum(ReplyIntent))
+    intent = Column(pg_enum(ReplyIntent, "reply_intent"))
     auto_generated = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -346,7 +358,7 @@ class OAuthToken(Base):
     provider = Column(String, nullable=False)
     account_ref = Column(String, nullable=False, default="default")
     enc_token = Column(Text, nullable=False)   # Fernet( JSON ) — ciphertext only
-    scopes = Column(JSON, nullable=False, default=list)
+    scopes = Column(ARRAY(Text), nullable=False, default=list)
     expires_at = Column(DateTime(timezone=True))
     refreshed_at = Column(DateTime(timezone=True))
     created_at = Column(DateTime(timezone=True), server_default=func.now())

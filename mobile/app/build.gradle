@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.panelv4.outrun'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.panelv4.outrun"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+        // The dashboard this app opens on first launch. Change it in the app.
+        buildConfigField "String", "DEFAULT_URL", "\"${project.findProperty('outrunUrl') ?: 'https://pv-37812b408840-a37l-5eb44b70-5e1f-4c23-ab68-adddeb5c9ee6.freebuff.site'}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
